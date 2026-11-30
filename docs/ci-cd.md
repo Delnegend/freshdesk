@@ -8,7 +8,7 @@ This repository implements the `ci-cd` workflow architecture for dependency upda
 +-----------------------------------------------------------+
 | Dependency PR sources                                     |
 | - deps.yml: daily 02:00 UTC `cargo update` / `bun update` |
-|    14-day cooldown via .cargo/config.toml & bunfig.toml   |
+|    7-day cooldown via .cargo/config.toml & bunfig.toml    |
 | - dependabot.yml: github-actions, weekly Monday 02:00     |
 | Both open PRs labelled `dependencies`                     |
 +-----------------------------------------------------------+
@@ -60,7 +60,7 @@ This repository implements the `ci-cd` workflow architecture for dependency upda
 
 - **Trigger**: daily `0 2 * * *` (02:00 UTC), plus `workflow_dispatch`.
 - Runs `cargo update` and `bun update`, so each package manager applies its own release cooldown rather than a workflow-level gate.
-- **Cooldown**: 14 days, enforced by `.cargo/config.toml` (`global-min-publish-age = "14 days"`, requires Cargo ≥ 1.100) and `bunfig.toml` (`minimumReleaseAge = 1209600`). Versions published less than two weeks ago are skipped.
+- **Cooldown**: 7 days, enforced by `.cargo/config.toml` (`global-min-publish-age = "7 days"`, requires Cargo ≥ 1.100) and `bunfig.toml` (`minimumReleaseAge = 604800`). Versions published less than 7 days ago are skipped.
 - Opens or force-pushes a single `deps/automatic` PR labelled `dependencies`, titled `chore(deps): upgrade dependencies`. A run with no changes opens nothing.
 
 ### 2.2 Dependabot (`.github/dependabot.yml`)

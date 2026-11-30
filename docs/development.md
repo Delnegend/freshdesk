@@ -8,7 +8,7 @@
   toolchain.
 
 Cargo's registry configuration quarantines newly published crate versions for
-14 days. Excel report generation uses `rust_xlsxwriter` and its transitive
+7 days. Excel report generation uses `rust_xlsxwriter` and its transitive
 `zip` dependency; keep both eligible under that policy when updating them.
 
 ## Gates

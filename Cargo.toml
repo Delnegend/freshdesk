@@ -30,7 +30,11 @@ path = "src/main.rs"
 name = "freshdesk"
 path = "src/lib.rs"
 
+[lints.rust]
+missing_docs = "deny"
+
 [lints.clippy]
+missing_docs_in_private_items = "deny"
 pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
 unwrap_used = "deny"

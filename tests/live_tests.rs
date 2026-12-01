@@ -1,6 +1,9 @@
+//! Live integration coverage for listing, searching and fetching tickets.
+
 use freshdesk::client::FreshdeskClient;
 use freshdesk::query::{ListInclude, ListTicketsQuery, SearchTicketsQuery};
 
+/// Exercises the client against a configured Freshdesk account.
 #[tokio::test]
 async fn test_live_freshdesk_client() {
     let client = match FreshdeskClient::from_env().await {

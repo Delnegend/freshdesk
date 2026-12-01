@@ -28,26 +28,40 @@ use time::format_description::FormatItem;
 use time::macros::format_description;
 use time::{Date, Duration as TimeDelta, OffsetDateTime, UtcOffset};
 
+/// Format used for inclusive date arguments and ticket creation dates.
 const DATE_FORMAT: &[FormatItem<'_>] = format_description!("[year]-[month]-[day]");
+/// Format used for conversation timestamps in UTC.
 const ENTRY_FORMAT: &[FormatItem<'_>] = format_description!("[year]-[month]-[day] [hour]:[minute]");
 use freshdesk::FreshdeskClient;
 use freshdesk::query::SearchTicketsQuery;
 
+/// A conversation entry authored by the selected agent.
 struct AgentEntry {
+    /// Formatted UTC creation time.
     at: String,
+    /// Whether the entry is a private note.
     private: bool,
+    /// Whether the entry is an incoming message.
     incoming: bool,
+    /// Plain-text conversation body.
     text: String,
 }
 
+/// A matching ticket and the selected agent's conversation entries.
 struct HitTicket {
+    /// Freshdesk ticket identifier.
     id: u64,
+    /// Ticket subject.
     subject: String,
+    /// Formatted UTC creation date.
     created: String,
+    /// Human-readable ticket status.
     status: String,
+    /// Entries authored by the selected agent.
     entries: Vec<AgentEntry>,
 }
 
+/// Searches the requested range and collects the agent's conversations.
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = dotenvy::dotenv();
@@ -150,6 +164,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Writes a Markdown report or prints a summary when no path is supplied.
 fn write_report(
     component: &str,
     from: Date,
@@ -178,17 +193,20 @@ fn write_report(
     Ok(())
 }
 
+/// Formats an instant in UTC, substituting a dash on formatting failure.
 fn format_utc(dt: OffsetDateTime, fmt: &[FormatItem<'_>]) -> String {
     dt.to_offset(UtcOffset::UTC)
         .format(fmt)
         .unwrap_or_else(|_| "-".to_string())
 }
 
+/// Parses a required date argument in year-month-day format.
 fn parse_date(value: Option<String>) -> Result<Date, Box<dyn std::error::Error>> {
     let raw = value.ok_or("missing date value")?;
     Date::parse(&raw, DATE_FORMAT).map_err(|e| format!("invalid date '{raw}': {e}").into())
 }
 
+/// Renders matching tickets and conversation snippets as Markdown.
 fn render_markdown(
     component: &str,
     from: Date,

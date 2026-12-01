@@ -10,7 +10,9 @@ use crate::error::{FreshdeskError, Result};
 /// Represents a calendar quarter (e.g. 2026Q3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Quarter {
+    /// Calendar year of the quarter.
     pub year: i32,
+    /// Quarter number from 1 through 4.
     pub quarter: u8,
 }
 
@@ -92,6 +94,7 @@ impl Quarter {
     }
 
     #[must_use]
+    /// Formats the quarter as a year and quarter code.
     pub fn to_string_code(&self) -> String {
         format!("{}Q{}", self.year, self.quarter)
     }
@@ -140,14 +143,19 @@ pub fn is_in_product_set<S: std::hash::BuildHasher>(
 /// Statistics for a single product in a quarter.
 #[derive(Debug, Clone, Default)]
 pub struct ProductQuarterReport {
+    /// Product name represented by this row.
     pub product: String,
+    /// Number of tickets for the product.
     pub total_tickets: u64,
+    /// Number of overdue tickets for the product.
     pub total_overdue: u64,
+    /// Identifiers of the overdue tickets.
     pub overdue_ticket_ids: Vec<u64>,
 }
 
 impl ProductQuarterReport {
     #[must_use]
+    /// Joins overdue ticket identifiers for display.
     pub fn overdue_ids_string(&self) -> String {
         self.overdue_ticket_ids
             .iter()
@@ -160,7 +168,9 @@ impl ProductQuarterReport {
 /// Aggregated report data for a quarter.
 #[derive(Debug, Clone)]
 pub struct QuarterlyReportData {
+    /// Calendar quarter covered by the report.
     pub quarter: Quarter,
+    /// Per-product ticket statistics.
     pub products: Vec<ProductQuarterReport>,
 }
 
@@ -416,6 +426,7 @@ impl QuarterlyReportData {
         Ok(())
     }
 
+    /// Writes the report summary to an Excel worksheet.
     fn write_summary(&self, worksheet: &mut rust_xlsxwriter::Worksheet) -> Result<()> {
         let num_products = self.products.len();
         let rate_label_format = Format::new()
@@ -525,6 +536,7 @@ impl QuarterlyReportData {
     }
 }
 
+/// Awaits each future and collects its output in input order.
 async fn futures_util_join<F, T>(futures: Vec<F>) -> Vec<T>
 where
     F: Future<Output = T>,

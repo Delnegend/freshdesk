@@ -18,10 +18,15 @@ pub enum AuthMethod {
 /// JSON session file structure written by scripts/login.ts.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionFile {
+    /// Freshdesk server associated with the session, if recorded.
     pub server: Option<String>,
+    /// User associated with the session, if recorded.
     pub user: Option<String>,
+    /// Session creation timestamp, if recorded.
     pub created_at: Option<String>,
+    /// Cookie header sent with authenticated requests.
     pub cookie_header: String,
+    /// Cookies captured by the login helper.
     #[serde(default)]
     pub cookies: Vec<serde_json::Value>,
 }
@@ -176,6 +181,7 @@ pub async fn run_login_helper() -> Result<String> {
     read_session_file(&session_path)
 }
 
+/// Returns whether an executable is discoverable on the system path.
 fn which_exists(bin: &str) -> bool {
     Command::new("which")
         .arg(bin)

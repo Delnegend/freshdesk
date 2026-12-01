@@ -1,3 +1,4 @@
+//! Freshdesk API models and ticket-derived properties.
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use time::OffsetDateTime;
@@ -5,98 +6,131 @@ use time::OffsetDateTime;
 /// Represents a Freshdesk Ticket.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Ticket {
+    /// Unique ticket identifier.
     pub id: u64,
 
+    /// Ticket subject line.
     pub subject: String,
 
+    /// Numeric Freshdesk status code.
     pub status: i32,
 
+    /// Numeric Freshdesk priority code.
     pub priority: i32,
 
+    /// Plain-text ticket description.
     #[serde(default)]
     pub description_text: Option<String>,
 
+    /// HTML ticket description.
     #[serde(default)]
     pub description: Option<String>,
 
+    /// Ticket type, serialized as `type`.
     #[serde(rename = "type", default)]
     pub ticket_type: Option<String>,
 
+    /// Identifier of the contact who requested the ticket.
     #[serde(default)]
     pub requester_id: Option<u64>,
 
+    /// Identifier of the assigned agent.
     #[serde(default)]
     pub responder_id: Option<u64>,
 
+    /// Identifier of the assigned group.
     #[serde(default)]
     pub group_id: Option<u64>,
 
+    /// Identifier of the associated company.
     #[serde(default)]
     pub company_id: Option<u64>,
 
+    /// Identifier of the associated product.
     #[serde(default)]
     pub product_id: Option<u64>,
 
+    /// Identifier of the associated support email configuration.
     #[serde(default)]
     pub email_config_id: Option<u64>,
 
+    /// Time the ticket was created.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub created_at: Option<OffsetDateTime>,
 
+    /// Time the ticket was last updated.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub updated_at: Option<OffsetDateTime>,
 
+    /// Resolution deadline.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub due_by: Option<OffsetDateTime>,
 
+    /// First-response deadline.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub fr_due_by: Option<OffsetDateTime>,
     #[serde(default)]
+    /// Whether the ticket has been escalated.
     pub is_escalated: Option<bool>,
 
     #[serde(default)]
+    /// Whether the first response was escalated.
     pub fr_escalated: Option<bool>,
 
     #[serde(default)]
+    /// Whether the ticket is marked as spam.
     pub spam: Option<bool>,
 
     #[serde(default)]
+    /// Numeric code identifying the ticket's source channel.
     pub source: Option<i32>,
 
     #[serde(default)]
+    /// Numeric code describing the ticket association.
     pub association_type: Option<i32>,
 
     #[serde(default)]
+    /// Tags attached to the ticket.
     pub tags: Option<Vec<String>>,
 
     #[serde(default)]
+    /// Email addresses copied on the ticket.
     pub cc_emails: Option<Vec<String>>,
 
     #[serde(default)]
+    /// Email recipients of the ticket.
     pub to_emails: Option<Vec<String>>,
 
     #[serde(default)]
+    /// Email addresses copied on replies.
     pub reply_cc_emails: Option<Vec<String>>,
 
     #[serde(default)]
+    /// Email addresses copied on ticket notifications.
     pub ticket_cc_emails: Option<Vec<String>>,
 
     #[serde(default)]
+    /// Email addresses blind-copied on ticket notifications.
     pub ticket_bcc_emails: Option<Vec<String>>,
 
     #[serde(default)]
+    /// Custom field values keyed by their Freshdesk names.
     pub custom_fields: Option<HashMap<String, serde_json::Value>>,
 
     #[serde(default)]
+    /// Expanded requester details, when included.
     pub requester: Option<Requester>,
 
     #[serde(default)]
+    /// Expanded ticket conversations, when included.
     pub conversations: Option<Vec<Conversation>>,
 
     #[serde(default)]
+    /// Expanded ticket statistics, when included.
     pub stats: Option<TicketStats>,
 
     #[serde(default)]
+    /// Expanded company details, when included.
     pub company: Option<Company>,
 }
 
@@ -290,31 +324,43 @@ impl Ticket {
 /// Extracted summary properties for a ticket.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TicketSummaryProperties {
+    /// Unique ticket identifier.
     pub id: u64,
+    /// Ticket subject line.
     pub subject: String,
+    /// Ticket creation time.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub created_at: Option<OffsetDateTime>,
+    /// Target resolution deadline.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub ttr_time: Option<OffsetDateTime>,
+    /// Remaining or elapsed TTR duration as supplied by Freshdesk.
     pub ttr_time_str: Option<String>,
+    /// Whether both the resolution and L3 escalation SLAs were breached.
     pub ttr_overdue: bool,
+    /// Components assigned to the ticket.
     pub components: Vec<String>,
 }
 /// Represents the requester of a Ticket.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Requester {
+    /// Requester contact identifier.
     #[serde(default)]
     pub id: Option<u64>,
 
+    /// Requester's name.
     #[serde(default)]
     pub name: Option<String>,
 
+    /// Requester's email address.
     #[serde(default)]
     pub email: Option<String>,
 
+    /// Requester's phone number.
     #[serde(default)]
     pub phone: Option<String>,
 
+    /// Requester's mobile number.
     #[serde(default)]
     pub mobile: Option<String>,
 }
@@ -322,41 +368,54 @@ pub struct Requester {
 /// Represents a conversation/note on a Ticket.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Conversation {
+    /// Unique conversation identifier.
     pub id: u64,
 
+    /// HTML conversation body.
     #[serde(default)]
     pub body: Option<String>,
 
+    /// Plain-text conversation body.
     #[serde(default)]
     pub body_text: Option<String>,
 
+    /// Whether the conversation was received from outside support.
     #[serde(default)]
     pub incoming: Option<bool>,
 
+    /// Whether the note is private to agents.
     #[serde(default)]
     pub private: Option<bool>,
 
+    /// Identifier of the user who created the conversation.
     #[serde(default)]
     pub user_id: Option<u64>,
 
+    /// Support email address associated with the conversation.
     #[serde(default)]
     pub support_email: Option<String>,
 
+    /// Sender email address.
     #[serde(default)]
     pub from_email: Option<String>,
 
+    /// Recipient email addresses.
     #[serde(default)]
     pub to_emails: Option<Vec<String>>,
 
+    /// Email addresses copied on the conversation.
     #[serde(default)]
     pub cc_emails: Option<Vec<String>>,
 
+    /// Email addresses blind-copied on the conversation.
     #[serde(default)]
     pub bcc_emails: Option<Vec<String>>,
 
+    /// Time the conversation was created.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub created_at: Option<OffsetDateTime>,
 
+    /// Time the conversation was last updated.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub updated_at: Option<OffsetDateTime>,
 }
@@ -364,27 +423,35 @@ pub struct Conversation {
 /// Represents Ticket statistics.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TicketStats {
+    /// Time an agent last responded.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub agent_responded_at: Option<OffsetDateTime>,
 
+    /// Time the requester last responded.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub requester_responded_at: Option<OffsetDateTime>,
 
+    /// Time of the first agent response.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub first_responded_at: Option<OffsetDateTime>,
 
+    /// Time the ticket status was last updated.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub status_updated_at: Option<OffsetDateTime>,
 
+    /// Time the ticket was reopened.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub reopened_at: Option<OffsetDateTime>,
 
+    /// Time the ticket was resolved.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub resolved_at: Option<OffsetDateTime>,
 
+    /// Time the ticket was closed.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub closed_at: Option<OffsetDateTime>,
 
+    /// Time the ticket entered its pending state.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub pending_since: Option<OffsetDateTime>,
 }
@@ -392,11 +459,14 @@ pub struct TicketStats {
 /// Represents a company.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Company {
+    /// Unique company identifier.
     pub id: u64,
 
+    /// Company name.
     #[serde(default)]
     pub name: Option<String>,
 
+    /// Company description.
     #[serde(default)]
     pub description: Option<String>,
 }
@@ -404,33 +474,43 @@ pub struct Company {
 /// Container for search results.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SearchResult<T> {
+    /// Total number of matching results.
     pub total: usize,
+    /// Results returned in this response.
     pub results: Vec<T>,
 }
 
 /// Represents an Agent.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Agent {
+    /// Unique agent identifier.
     pub id: u64,
 
+    /// Whether the agent is available.
     #[serde(default)]
     pub available: Option<bool>,
 
+    /// Whether the agent is an occasional agent.
     #[serde(default)]
     pub occasional: Option<bool>,
 
+    /// Agent's signature.
     #[serde(default)]
     pub signature: Option<String>,
 
+    /// Numeric code describing the agent's ticket access scope.
     #[serde(default)]
     pub ticket_scope: Option<i32>,
 
+    /// Identifiers of groups the agent belongs to.
     #[serde(default)]
     pub group_ids: Option<Vec<u64>>,
 
+    /// Identifiers of roles assigned to the agent.
     #[serde(default)]
     pub role_ids: Option<Vec<u64>>,
 
+    /// Agent's contact details.
     #[serde(default)]
     pub contact: Option<AgentContact>,
 }
@@ -438,27 +518,35 @@ pub struct Agent {
 /// Contact details embedded in an Agent.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentContact {
+    /// Whether the contact is active.
     #[serde(default)]
     pub active: Option<bool>,
 
+    /// Agent's name.
     #[serde(default)]
     pub name: Option<String>,
 
+    /// Agent's email address.
     #[serde(default)]
     pub email: Option<String>,
 
+    /// Agent's job title.
     #[serde(default)]
     pub job_title: Option<String>,
 
+    /// Agent's preferred language.
     #[serde(default)]
     pub language: Option<String>,
 
+    /// Agent's phone number.
     #[serde(default)]
     pub phone: Option<String>,
 
+    /// Agent's mobile number.
     #[serde(default)]
     pub mobile: Option<String>,
 
+    /// Agent's time zone.
     #[serde(default)]
     pub time_zone: Option<String>,
 }
@@ -466,16 +554,22 @@ pub struct AgentContact {
 /// Field definition from `GET /api/v2/ticket_fields`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TicketField {
+    /// Unique field identifier.
     pub id: u64,
+    /// Internal field name.
     pub name: String,
+    /// Display label for the field.
     pub label: String,
 
+    /// Field type, serialized as `type`.
     #[serde(rename = "type")]
     pub field_type: String,
 
+    /// Description of the field.
     #[serde(default)]
     pub description: Option<String>,
 
+    /// Available choices in the API's array or object representation.
     #[serde(default)]
     pub choices: Option<serde_json::Value>,
 }

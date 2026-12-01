@@ -1,3 +1,5 @@
+//! Integration tests for ticket models, query builders and reporting helpers.
+
 use freshdesk::models::{SearchResult, Ticket};
 use freshdesk::query::{
     GetTicketInclude, GetTicketQuery, ListInclude, ListTicketsQuery, OrderBy, OrderType,
@@ -5,6 +7,7 @@ use freshdesk::query::{
 };
 use freshdesk::report::Quarter;
 
+/// Deserializes a ticket and resolves its named fields.
 #[test]
 fn test_ticket_deserialization() {
     let json_data = r#"{
@@ -33,6 +36,7 @@ fn test_ticket_deserialization() {
     assert_eq!(ticket.tags.as_ref().unwrap().len(), 2);
 }
 
+/// Preserves timestamp offsets through serialization and list filtering.
 #[test]
 fn ticket_timestamps_round_trip_and_filter() {
     let ticket: Ticket = serde_json::from_value(serde_json::json!({
@@ -56,6 +60,7 @@ fn ticket_timestamps_round_trip_and_filter() {
     );
 }
 
+/// Rejects list-filter timestamps that cannot be represented as RFC 3339.
 #[test]
 fn list_query_rejects_non_rfc3339_timestamp() {
     let query = ListTicketsQuery {
@@ -65,6 +70,7 @@ fn list_query_rejects_non_rfc3339_timestamp() {
     assert!(query.to_query_pairs().is_err());
 }
 
+/// Maps ticket status, priority and source codes to labels.
 #[test]
 fn test_ticket_status_and_priority_names() {
     let make_ticket = |status: i32, priority: i32, source: Option<i32>| Ticket {
@@ -119,6 +125,7 @@ fn test_ticket_status_and_priority_names() {
     assert_eq!(t3.source_name(), "Chat");
 }
 
+/// Serializes list filters, sorting, pagination and includes.
 #[test]
 fn test_list_tickets_query_builder() {
     let query = ListTicketsQuery::new()
@@ -146,6 +153,7 @@ fn test_list_tickets_query_builder() {
     );
 }
 
+/// Serializes a search expression and page number.
 #[test]
 fn test_search_tickets_query() {
     let query = SearchTicketsQuery::new("status:2 AND priority:1").page(3);
@@ -159,6 +167,7 @@ fn test_search_tickets_query() {
     assert_eq!(map.get("page").map(String::as_str), Some("3"));
 }
 
+/// Combines search-builder filters into the expected expression.
 #[test]
 fn test_ticket_search_builder() {
     let query = SearchTicketsQuery::builder()
@@ -177,6 +186,7 @@ fn test_ticket_search_builder() {
     assert_eq!(query.page, Some(2));
 }
 
+/// Serializes included resources for a single-ticket query.
 #[test]
 fn test_get_ticket_query() {
     let query =
@@ -190,6 +200,7 @@ fn test_get_ticket_query() {
     );
 }
 
+/// Deserializes a search response containing tickets.
 #[test]
 fn test_search_result_deserialization() {
     let json_data = r#"{
@@ -211,6 +222,7 @@ fn test_search_result_deserialization() {
     assert_eq!(res.results[0].id, 999);
 }
 
+/// Parses and matches the configured product set case-insensitively.
 #[test]
 fn test_default_in_charge_products() {
     use freshdesk::report::{is_in_product_set, parse_product_set};
@@ -275,6 +287,7 @@ fn ticket_with_overdue_fields(
     serde_json::from_value(json).expect("ticket fixture should deserialize")
 }
 
+/// Extracts L3 durations from ticket custom fields.
 #[test]
 fn test_l3_duration_extraction() {
     let t = ticket_with_overdue_fields(Some("Yes"), Some("2d 18h"), Some("10m 54s"));
@@ -282,6 +295,7 @@ fn test_l3_duration_extraction() {
     assert_eq!(t.l3_time_actual(), Some(10 * 60 + 54));
 }
 
+/// Uses a strict comparison to determine L3 violations.
 #[test]
 fn test_l3_violation_compares_actual_against_allowed() {
     // actual > allowed => violated
@@ -294,6 +308,7 @@ fn test_l3_violation_compares_actual_against_allowed() {
     );
 }
 
+/// Requires both L3 durations before reporting a violation.
 #[test]
 fn test_l3_violation_requires_both_values() {
     // Missing either side cannot prove a violation.
@@ -304,6 +319,7 @@ fn test_l3_violation_requires_both_values() {
     assert!(!ticket_with_overdue_fields(Some("Yes"), Some("0s"), Some("0s")).l3_time_violated());
 }
 
+/// Requires both TTR and L3 breaches for an overdue ticket.
 #[test]
 fn test_overdue_requires_ttr_and_l3() {
     // Both breached => overdue.
@@ -318,6 +334,7 @@ fn test_overdue_requires_ttr_and_l3() {
     assert!(!ticket_with_overdue_fields(Some("Yes"), None, None).ttr_overdue());
 }
 
+/// Writes workbook checkboxes and overdue-rate formulas.
 #[test]
 fn test_excel_checkbox_and_formula_writer() {
     use rust_xlsxwriter::{Format, Workbook};
@@ -370,6 +387,7 @@ fn test_excel_checkbox_and_formula_writer() {
     assert_ne!(buf, Vec::<u8>::new());
 }
 
+/// Parses quarter identifiers and computes exclusive search bounds.
 #[test]
 fn test_quarter_parsing_and_date_bounds() {
     let q1 = Quarter::parse("2026Q1").unwrap();

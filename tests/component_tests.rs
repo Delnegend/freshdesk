@@ -1,3 +1,5 @@
+//! Live integration checks for component catalogs and ticket properties.
+
 use freshdesk::client::FreshdeskClient;
 use freshdesk::query::{ListInclude, ListTicketsQuery, SearchTicketsQuery};
 use std::collections::HashSet;
@@ -7,6 +9,7 @@ use std::collections::HashSet;
 /// any specific account's product catalog. The test skips when it is unset.
 const BASELINE_ENV: &str = "FD_BASELINE_COMPONENTS";
 
+/// Compares the upstream component catalog with the configured baseline.
 #[tokio::test]
 async fn test_upstream_components_schema_changes() {
     // Load .env so FD_BASELINE_COMPONENTS is available to the test process.
@@ -61,6 +64,7 @@ async fn test_upstream_components_schema_changes() {
     println!("\nUpstream _Components matches baseline: {baseline_len} components.");
 }
 
+/// Checks summary properties and overdue logic against live tickets.
 #[tokio::test]
 async fn test_ticket_extracted_properties() {
     let client = match FreshdeskClient::from_env().await {

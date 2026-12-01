@@ -14,6 +14,7 @@ use time::format_description::FormatItem;
 use time::macros::format_description;
 use time::{Date, Duration as TimeDelta};
 
+/// Date format used for arguments, search bounds and report names.
 const DATE_FORMAT: &[FormatItem<'_>] = format_description!("[year]-[month]-[day]");
 use rust_xlsxwriter::{Color, Format, FormatAlign, FormatBorder, Workbook, Worksheet, XlsxError};
 use std::collections::{HashMap, HashSet};
@@ -24,15 +25,21 @@ use freshdesk::models::Ticket;
 use freshdesk::query::SearchTicketsQuery;
 use freshdesk::report::{is_in_product_set, product_set_from_env};
 
+/// Ticket totals and overdue ticket identifiers for one product.
 #[derive(Debug, Clone)]
 struct ProductRow {
+    /// Component name.
     product: String,
+    /// Number of tickets associated with the product.
     total_tickets: u64,
+    /// Number of tickets meeting the overdue criteria.
     total_overdue: u64,
+    /// Identifiers of tickets meeting the overdue criteria.
     overdue_ticket_ids: Vec<u64>,
 }
 
 impl ProductRow {
+    /// Joins overdue ticket identifiers for display in the spreadsheet.
     fn overdue_ids_string(&self) -> String {
         self.overdue_ticket_ids
             .iter()
@@ -42,6 +49,7 @@ impl ProductRow {
     }
 }
 
+/// Collects ticket statistics for a date range and writes an Excel report.
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = dotenvy::dotenv();
@@ -168,6 +176,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Parses a required date argument in year-month-day format.
 fn parse_date(value: Option<String>) -> Result<Date, Box<dyn std::error::Error>> {
     let raw = value.ok_or("missing date value")?;
     Date::parse(&raw, DATE_FORMAT).map_err(|e| format!("invalid date '{raw}': {e}").into())
@@ -291,6 +300,7 @@ fn write_excel(
     Ok(())
 }
 
+/// Sets the report worksheet's column widths.
 fn set_column_widths(worksheet: &mut Worksheet) -> Result<(), XlsxError> {
     worksheet.set_column_width(0, 12)?;
     worksheet.set_column_width(1, 24)?;
@@ -304,6 +314,7 @@ fn set_column_widths(worksheet: &mut Worksheet) -> Result<(), XlsxError> {
     Ok(())
 }
 
+/// Writes the formatted product table headers.
 fn write_headers(worksheet: &mut Worksheet, format: &Format) -> Result<(), XlsxError> {
     worksheet.write_with_format(0, 0, "In Charge", format)?;
     worksheet.write_with_format(0, 1, "Product", format)?;

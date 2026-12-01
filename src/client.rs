@@ -9,13 +9,17 @@ use crate::error::{FreshdeskError, Result};
 use crate::models::{Agent, Conversation, SearchResult, Ticket, TicketField};
 use crate::query::{GetTicketQuery, ListTicketsQuery, SearchTicketsQuery};
 
+/// Browser-like user agent used for requests to Freshdesk.
 const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 /// Client for the Freshdesk REST API (v2).
 #[derive(Debug, Clone)]
 pub struct FreshdeskClient {
+    /// HTTP transport used for API requests.
     http: reqwest::Client,
+    /// Base URL of the configured Freshdesk server.
     base_url: Url,
+    /// Credentials attached to outgoing requests.
     auth: AuthMethod,
 }
 
@@ -307,6 +311,7 @@ impl FreshdeskClient {
 
     // --- Internal HTTP helpers ---
 
+    /// Sends an authenticated GET request and decodes its JSON response.
     async fn get_json<T: DeserializeOwned>(
         &self,
         path: &str,
@@ -351,24 +356,30 @@ impl FreshdeskClient {
 /// Builder for `FreshdeskClient`.
 #[derive(Debug, Default)]
 pub struct FreshdeskClientBuilder {
+    /// Server hostname or URL supplied by the caller.
     server: Option<String>,
+    /// Credentials supplied by the caller.
     auth: Option<AuthMethod>,
+    /// Whether to resolve custom domains to their canonical Freshdesk host.
     auto_resolve_domain: bool,
 }
 
 impl FreshdeskClientBuilder {
+    /// Sets the Freshdesk server hostname or URL.
     #[must_use]
     pub fn server(mut self, server: impl Into<String>) -> Self {
         self.server = Some(server.into());
         self
     }
 
+    /// Sets the credentials used for API requests.
     #[must_use]
     pub fn auth(mut self, auth: AuthMethod) -> Self {
         self.auth = Some(auth);
         self
     }
 
+    /// Enables or disables canonical domain discovery.
     #[must_use]
     pub const fn auto_resolve_domain(mut self, enable: bool) -> Self {
         self.auto_resolve_domain = enable;
@@ -399,6 +410,7 @@ impl FreshdeskClientBuilder {
     }
 }
 
+/// Converts a server hostname or URL into a normalized base URL.
 fn normalize_server_url(server: &str) -> Result<Url> {
     let url_str = if !server.starts_with("http://") && !server.starts_with("https://") {
         format!("https://{server}")
@@ -464,6 +476,7 @@ pub async fn resolve_canonical_freshdesk_domain(server: &str) -> Result<String> 
     Ok(host.to_string())
 }
 
+/// Decodes successful JSON responses and converts API failures into errors.
 async fn handle_response<T: DeserializeOwned>(response: Response) -> Result<T> {
     let status = response.status();
 

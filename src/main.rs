@@ -1,3 +1,5 @@
+//! Command-line interface for querying Freshdesk tickets and generating reports.
+
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use comfy_table::presets::UTF8_FULL;
 use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table};
@@ -14,17 +16,21 @@ use time::format_description::FormatItem;
 use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
 
+/// UTC timestamp format with minute precision for tables.
 const DISPLAY_MINUTE_FORMAT: &[FormatItem<'_>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]");
+/// UTC timestamp format with second precision and a timezone label.
 const DISPLAY_UTC_FORMAT: &[FormatItem<'_>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]:[second] UTC");
 
+/// Formats an instant in UTC, using a dash if formatting fails.
 fn format_utc(dt: OffsetDateTime, fmt: &[FormatItem<'_>]) -> String {
     dt.to_offset(UtcOffset::UTC)
         .format(fmt)
         .unwrap_or_else(|_| "-".to_string())
 }
 
+/// Global command-line options and the selected operation.
 #[derive(Parser, Debug)]
 #[command(name = "freshdesk")]
 #[command(about = "Freshdesk CLI client for listing, querying, and searching tickets", long_about = None)]
@@ -42,10 +48,12 @@ struct Cli {
     #[arg(long, env = "FD_API_KEY", global = true)]
     api_key: Option<String>,
 
+    /// Operation to perform after configuring the client.
     #[command(subcommand)]
     command: Commands,
 }
 
+/// Operations supported by the command-line client.
 #[derive(Subcommand, Debug)]
 enum Commands {
     /// List tickets with optional filters and sorting
@@ -70,6 +78,7 @@ enum Commands {
     Login,
 }
 
+/// Filters, pagination and output options for listing tickets.
 #[derive(Args, Debug)]
 struct ListArgs {
     /// Predefined filter (`new_and_my_open`, watching, spam, deleted)
@@ -104,6 +113,7 @@ struct ListArgs {
     #[arg(long, default_value = "30")]
     per_page: u32,
 
+    /// Related resources to embed in listed tickets.
     #[command(flatten)]
     include: ListIncludes,
 
@@ -116,6 +126,7 @@ struct ListArgs {
     json: bool,
 }
 
+/// Optional related resources included in ticket lists.
 #[derive(Args, Debug)]
 struct ListIncludes {
     /// Embed ticket description in response
@@ -131,6 +142,7 @@ struct ListIncludes {
     include_stats: bool,
 }
 
+/// Search expression, filters, pagination and output options.
 #[derive(Args, Debug)]
 struct SearchArgs {
     /// Freshdesk query string (e.g. 'status:2', 'priority:1', 'type:"VVIP"')
@@ -174,11 +186,13 @@ struct SearchArgs {
     json: bool,
 }
 
+/// Ticket identifier, included resources and output options.
 #[derive(Args, Debug)]
 struct GetArgs {
     /// Ticket ID
     id: u64,
 
+    /// Related resources to embed in the requested ticket.
     #[command(flatten)]
     include: GetIncludes,
 
@@ -191,6 +205,7 @@ struct GetArgs {
     json: bool,
 }
 
+/// Optional related resources included in a single ticket.
 #[derive(Args, Debug)]
 struct GetIncludes {
     /// Include conversations / notes
@@ -206,6 +221,7 @@ struct GetIncludes {
     include_stats: bool,
 }
 
+/// Output options for the current agent.
 #[derive(Args, Debug)]
 struct MeArgs {
     /// Output raw JSON
@@ -213,6 +229,7 @@ struct MeArgs {
     json: bool,
 }
 
+/// Quarter and destination for an Excel report.
 #[derive(Args, Debug)]
 struct ReportArgs {
     /// Quarter identifier (e.g. 2026Q3, 2026-Q3)
@@ -223,6 +240,7 @@ struct ReportArgs {
     output: Option<String>,
 }
 
+/// Output options for the component catalog.
 #[derive(Args, Debug)]
 struct ComponentsArgs {
     /// Output raw JSON
@@ -230,11 +248,16 @@ struct ComponentsArgs {
     json: bool,
 }
 
+/// Predefined ticket filters accepted by the CLI.
 #[derive(ValueEnum, Clone, Copy, Debug)]
 enum FilterArg {
+    /// New tickets and tickets open for the current agent.
     NewAndMyOpen,
+    /// Tickets watched by the current agent.
     Watching,
+    /// Tickets marked as spam.
     Spam,
+    /// Deleted tickets.
     Deleted,
 }
 
@@ -249,11 +272,16 @@ impl From<FilterArg> for PredefinedFilter {
     }
 }
 
+/// Ticket fields usable for ordering list results.
 #[derive(ValueEnum, Clone, Copy, Debug)]
 enum OrderByArg {
+    /// Order by creation time.
     CreatedAt,
+    /// Order by due time.
     DueBy,
+    /// Order by last update time.
     UpdatedAt,
+    /// Order by status.
     Status,
 }
 
@@ -268,9 +296,12 @@ impl From<OrderByArg> for OrderBy {
     }
 }
 
+/// Direction for ordering ticket lists.
 #[derive(ValueEnum, Clone, Copy, Debug)]
 enum OrderTypeArg {
+    /// Ascending order.
     Asc,
+    /// Descending order.
     Desc,
 }
 
@@ -283,6 +314,7 @@ impl From<OrderTypeArg> for OrderType {
     }
 }
 
+/// Parses options, authenticates and dispatches the selected command.
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = dotenvy::dotenv();
@@ -353,6 +385,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Lists tickets using the requested filters and output format.
 async fn handle_list(
     client: &FreshdeskClient,
     args: ListArgs,
@@ -413,6 +446,7 @@ async fn handle_list(
     Ok(())
 }
 
+/// Searches tickets and renders the matching results.
 async fn handle_search(
     client: &FreshdeskClient,
     args: SearchArgs,
@@ -484,6 +518,7 @@ async fn handle_search(
     Ok(())
 }
 
+/// Fetches and displays a single ticket.
 async fn handle_get(
     client: &FreshdeskClient,
     args: GetArgs,
@@ -518,6 +553,7 @@ async fn handle_get(
     Ok(())
 }
 
+/// Displays details of the authenticated agent.
 async fn handle_me(
     client: &FreshdeskClient,
     args: MeArgs,
@@ -550,6 +586,7 @@ async fn handle_me(
     Ok(())
 }
 
+/// Displays the configured component choices.
 async fn handle_components(
     client: &FreshdeskClient,
     args: ComponentsArgs,
@@ -585,6 +622,7 @@ async fn handle_components(
     Ok(())
 }
 
+/// Collects and writes a quarterly Excel report.
 async fn handle_report(
     client: &FreshdeskClient,
     args: ReportArgs,
@@ -612,6 +650,7 @@ async fn handle_report(
     Ok(())
 }
 
+/// Prints tickets in a compact table.
 fn print_tickets_table(tickets: &[Ticket]) {
     if tickets.is_empty() {
         println!("No tickets found.");
@@ -690,6 +729,7 @@ fn print_tickets_table(tickets: &[Ticket]) {
     println!("{table}");
 }
 
+/// Prints ticket summary properties in a table.
 fn print_properties_table(props: &[TicketSummaryProperties]) {
     if props.is_empty() {
         println!("No tickets found.");
@@ -747,6 +787,7 @@ fn print_properties_table(props: &[TicketSummaryProperties]) {
     println!("{table}");
 }
 
+/// Prints the summary properties of one ticket.
 fn print_single_properties(p: &TicketSummaryProperties) {
     let mut table = Table::new();
     table.load_style(UTF8_FULL.with_rounded_corners());
@@ -803,6 +844,7 @@ fn print_single_properties(p: &TicketSummaryProperties) {
     println!("{table}");
 }
 
+/// Prints the details of one ticket.
 fn print_single_ticket(t: &Ticket) {
     let mut table = Table::new();
     table.load_style(UTF8_FULL.with_rounded_corners());
@@ -891,6 +933,7 @@ fn print_single_ticket(t: &Ticket) {
     print_conversations(t);
 }
 
+/// Prints conversations embedded in a ticket.
 fn print_conversations(t: &Ticket) {
     if let Some(convs) = &t.conversations
         && !convs.is_empty()

@@ -1,3 +1,5 @@
+//! Query parameters and search builders for Freshdesk tickets.
+
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -25,13 +27,18 @@ fn joined_include<'a, T: Copy>(
 /// Predefined filter for tickets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PredefinedFilter {
+    /// New tickets and open tickets assigned to the current agent.
     NewAndMyOpen,
+    /// Tickets watched by the current agent.
     Watching,
+    /// Tickets marked as spam.
     Spam,
+    /// Deleted tickets.
     Deleted,
 }
 
 impl PredefinedFilter {
+    /// Returns the filter value expected by the API.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -46,13 +53,18 @@ impl PredefinedFilter {
 /// Sort field for listing tickets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OrderBy {
+    /// Sort by creation time.
     CreatedAt,
+    /// Sort by the resolution due time.
     DueBy,
+    /// Sort by last update time.
     UpdatedAt,
+    /// Sort by ticket status.
     Status,
 }
 
 impl OrderBy {
+    /// Returns the sort field name expected by the API.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -67,11 +79,14 @@ impl OrderBy {
 /// Sort direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OrderType {
+    /// Sort in ascending order.
     Asc,
+    /// Sort in descending order.
     Desc,
 }
 
 impl OrderType {
+    /// Returns the sort direction expected by the API.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -84,13 +99,18 @@ impl OrderType {
 /// Additional data to embed when listing tickets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ListInclude {
+    /// Include ticket descriptions.
     Description,
+    /// Include requester details.
     Requester,
+    /// Include ticket statistics.
     Stats,
+    /// Include company details.
     Company,
 }
 
 impl ListInclude {
+    /// Returns the include value expected by the API.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -105,13 +125,18 @@ impl ListInclude {
 /// Additional data to embed when viewing a single ticket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GetTicketInclude {
+    /// Include ticket conversations.
     Conversations,
+    /// Include requester details.
     Requester,
+    /// Include ticket statistics.
     Stats,
+    /// Include company details.
     Company,
 }
 
 impl GetTicketInclude {
+    /// Returns the include value expected by the API.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -126,54 +151,71 @@ impl GetTicketInclude {
 /// Parameters for GET /api/v2/tickets.
 #[derive(Debug, Clone, Default)]
 pub struct ListTicketsQuery {
+    /// Predefined ticket filter.
     pub filter: Option<PredefinedFilter>,
+    /// Restrict results to this requester ID.
     pub requester_id: Option<u64>,
+    /// Restrict results to this requester email address.
     pub email: Option<String>,
+    /// Restrict results to this company ID.
     pub company_id: Option<u64>,
+    /// Return tickets updated since this timestamp.
     pub updated_since: Option<OffsetDateTime>,
+    /// Field used to sort results.
     pub order_by: Option<OrderBy>,
+    /// Direction used to sort results.
     pub order_type: Option<OrderType>,
+    /// Result page to request.
     pub page: Option<u32>,
+    /// Maximum number of results per page.
     pub per_page: Option<u32>,
+    /// Additional data to include with each ticket.
     pub include: Option<Vec<ListInclude>>,
 }
 
 impl ListTicketsQuery {
+    /// Creates a query with no parameters set.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Sets the predefined ticket filter.
     #[must_use]
     pub const fn filter(mut self, filter: PredefinedFilter) -> Self {
         self.filter = Some(filter);
         self
     }
 
+    /// Sets the result page.
     #[must_use]
     pub const fn page(mut self, page: u32) -> Self {
         self.page = Some(page);
         self
     }
 
+    /// Sets the maximum number of results per page.
     #[must_use]
     pub const fn per_page(mut self, per_page: u32) -> Self {
         self.per_page = Some(per_page);
         self
     }
 
+    /// Sets the sort field.
     #[must_use]
     pub const fn order_by(mut self, field: OrderBy) -> Self {
         self.order_by = Some(field);
         self
     }
 
+    /// Sets the sort direction.
     #[must_use]
     pub const fn order_type(mut self, order_type: OrderType) -> Self {
         self.order_type = Some(order_type);
         self
     }
 
+    /// Sets the additional data to include with each ticket.
     #[must_use]
     pub fn include(mut self, include: &[ListInclude]) -> Self {
         self.include = Some(include.to_vec());
@@ -223,11 +265,14 @@ impl ListTicketsQuery {
 /// Parameters for GET /api/v2/search/tickets?query="..."
 #[derive(Debug, Clone)]
 pub struct SearchTicketsQuery {
+    /// Freshdesk search expression, with or without enclosing double quotes.
     pub query: String,
+    /// Result page to request.
     pub page: Option<u32>,
 }
 
 impl SearchTicketsQuery {
+    /// Creates a search query from a Freshdesk expression.
     pub fn new(query: impl Into<String>) -> Self {
         Self {
             query: query.into(),
@@ -235,17 +280,20 @@ impl SearchTicketsQuery {
         }
     }
 
+    /// Creates a builder for a structured ticket search.
     #[must_use]
     pub fn builder() -> TicketSearchBuilder {
         TicketSearchBuilder::new()
     }
 
+    /// Sets the result page.
     #[must_use]
     pub const fn page(mut self, page: u32) -> Self {
         self.page = Some(page);
         self
     }
 
+    /// Converts the search expression and page to URL parameter pairs.
     #[must_use]
     pub fn to_query_pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();
@@ -268,11 +316,14 @@ impl SearchTicketsQuery {
 /// Helper builder to construct structured queries for search/tickets.
 #[derive(Debug, Clone, Default)]
 pub struct TicketSearchBuilder {
+    /// Search clauses combined with `AND` when built.
     clauses: Vec<String>,
+    /// Result page to request.
     page: Option<u32>,
 }
 
 impl TicketSearchBuilder {
+    /// Creates an empty search builder.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -324,6 +375,7 @@ impl TicketSearchBuilder {
     }
 
     #[must_use]
+    /// Sets the result page for the search.
     pub const fn page(mut self, page: u32) -> Self {
         self.page = Some(page);
         self
@@ -347,21 +399,25 @@ impl TicketSearchBuilder {
 /// Parameters for GET /api/v2/tickets/{id}
 #[derive(Debug, Clone, Default)]
 pub struct GetTicketQuery {
+    /// Additional data to include with the ticket.
     pub include: Option<Vec<GetTicketInclude>>,
 }
 
 impl GetTicketQuery {
+    /// Creates a query with no additional data requested.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Sets the additional data to include with the ticket.
     #[must_use]
     pub fn include(mut self, include: &[GetTicketInclude]) -> Self {
         self.include = Some(include.to_vec());
         self
     }
 
+    /// Converts the requested includes to URL parameter pairs.
     #[must_use]
     pub fn to_query_pairs(&self) -> Vec<(&'static str, String)> {
         let mut pairs = Vec::new();

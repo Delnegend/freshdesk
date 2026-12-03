@@ -8,6 +8,7 @@ check:
     cargo test --test client_tests
     bun install --frozen-lockfile
     bun x tsc --noEmit
+    bun test scripts/login-target.test.ts
 
 # Format all code
 fmt:

@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from "fs";
 import { createHmac } from "crypto";
 import { resolve } from "path";
 import { $ } from "bun";
+import { isSessionCookieDomain, parseLoginUrl } from "./login-target";
 
 // Load .env
 const envPath = resolve(process.cwd(), ".env");
@@ -34,6 +35,12 @@ if (!server) {
 
 if (!user || !password) {
   console.error("FD_USER and FD_PASSWORD must be set in .env");
+  process.exit(1);
+}
+
+const loginUrl = parseLoginUrl(server);
+if (!loginUrl) {
+  console.error("FD_SERVER must be a hostname or HTTPS URL without embedded credentials");
   process.exit(1);
 }
 
@@ -93,9 +100,8 @@ const context = await browser.newContext({
 
 const page = await context.newPage();
 
-const loginUrl = `https://${server}/agent/login`;
-console.log(`[login] Navigating to ${loginUrl}...`);
-await page.goto(loginUrl, { waitUntil: "networkidle" });
+console.log(`[login] Navigating to ${loginUrl.href}...`);
+await page.goto(loginUrl.href, { waitUntil: "networkidle" });
 
 await page.waitForSelector("#username");
 await page.fill("#username", user);
@@ -184,12 +190,8 @@ console.log(`[login] Final URL reached: ${page.url()}`);
 const cookies = await context.cookies();
 await browser.close();
 
-// Keep cookies that belong to the configured account: either the canonical
-// *.freshdesk.com host or whatever custom portal domain FD_SERVER names.
-const serverHost = server.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-const relevantCookies = cookies.filter(
-  (c) => c.domain.includes("freshdesk.com") || c.domain.includes(serverHost)
-);
+const serverHost = loginUrl.hostname;
+const relevantCookies = cookies.filter((c) => isSessionCookieDomain(c.domain, serverHost));
 
 const cookieMap: Record<string, string> = {};
 for (const c of relevantCookies) {

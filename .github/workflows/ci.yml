@@ -17,28 +17,12 @@ permissions:
 
 jobs:
   check:
-    name: Check (just check)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-
-      - name: Install JS dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Setup Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
-
-      - name: Run verification
-        run: just check
+    name: Check
+    uses: Delnegend/actions/.github/workflows/reusable-rust-ci.yml@main  # nosemgrep
+    permissions:
+      contents: read
+    with:
+      bun: true
 
   scan:
     name: Scan

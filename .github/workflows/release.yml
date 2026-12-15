@@ -39,30 +39,18 @@ jobs:
       rust: stable
 
   build:
-    name: Build & Release Artifacts
+    name: Build Linux x86_64 binary
     needs: prepare
     if: needs.prepare.outputs.skip != 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.prepare.outputs.ref }}
-          fetch-depth: 0
-
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
-
-      - name: Build Linux x64 binary
-        run: |
-          set -euo pipefail
-          cargo build --release --bin freshdesk
-
-      - name: Package artifact
-        uses: Delnegend/actions/package-artifact@main  # nosemgrep
-        with:
-          name: freshdesk
-          version: ${{ needs.prepare.outputs.version }}
-          target: x86_64-unknown-linux-gnu
-          source: target/release/freshdesk
+    uses: Delnegend/actions/.github/workflows/reusable-rust-build.yml@main  # nosemgrep
+    permissions:
+      contents: read
+    with:
+      ref: ${{ needs.prepare.outputs.ref }}
+      version: ${{ needs.prepare.outputs.version }}
+      name: freshdesk
+      bin: freshdesk
+      target: x86_64-unknown-linux-gnu
 
   publish:
     name: Publish Consolidated Release
